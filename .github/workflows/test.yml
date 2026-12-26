@@ -15,3 +15,12 @@ jobs:
 
       - run: gcc -std=c11 -Wall -Wextra -Werror -pedantic industrial.c test_rtu.c -o rtu && ./rtu
       - run: python3 poll.py
+  arm-port:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-dev
+      - run: bash port/build.sh
