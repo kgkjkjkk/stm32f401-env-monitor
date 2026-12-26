@@ -12,3 +12,6 @@ jobs:
           persist-credentials: false
       - run: gcc -std=c11 -Wall -Wextra -Werror -pedantic monitor.c test.c -o test_monitor
       - run: ./test_monitor
+
+      - run: gcc -std=c11 -Wall -Wextra -Werror -pedantic industrial.c test_rtu.c -o rtu && ./rtu
+      - run: python3 poll.py
