@@ -1,0 +1,14 @@
+name: Sensor tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  simulated-bus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: gcc -std=c11 -Wall -Wextra -Werror -pedantic monitor.c test.c -o test_monitor
+      - run: ./test_monitor
