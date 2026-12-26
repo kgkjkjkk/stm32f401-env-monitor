@@ -15,6 +15,33 @@ A portable AHT20 sampling module for the NUCLEO-F401RE, with a simulated I²C bu
 | [stm32_port.c](stm32_port.c) | HAL I²C 收发与超时，依赖外部 Cube 工程 |
 | [test.c](test.c) | 正常读数、发送失败、接收失败、持续忙、延迟就绪、坏帧和恢复 |
 
+## 工业通信与调度
+
+[任务实现](port/tasks.c) · [移植要求](port/README.md) · [Modbus 实现](industrial.c) · [上位机](poll.py) · [ARM 编译及单元测试](https://github.com/kgkjkjkk/stm32f401-env-monitor/actions/runs/52024380349)
+
+```mermaid
+flowchart TD
+    A["AHT20 / I²C"] --> B["采样任务"]
+    B -->|"覆盖队列"| C["SPI 显示回调"]
+    B -->|"最新快照"| D["Modbus RTU 任务"]
+    E["循环 DMA + 环形缓冲区"] --> D
+    D --> F["RS485 接口与 Python 轮询"]
+    B -.-> G["心跳监督与 IWDG"]
+    C -.-> G
+    D -.-> G
+```
+
+站号 1，功能码 04。按地址 0–4 依次读取状态、温度、湿度、序号高字和低字。状态 1 表示有效。温度是有符号 16 位数，温湿度放大 100 倍。无效数值字段发送 0x8000 与 0xFFFF。
+
+```sh
+gcc -std=c11 -Wall -Wextra -Werror industrial.c test_rtu.c -o rtu
+./rtu
+python3 poll.py
+bash port/build.sh
+```
+
+主机测试完成 86,400 次模拟轮询，覆盖错误帧、异常码、缓冲区回绕和无效样本。Arm GNU 编译通过，生成包含采样、HAL 适配、通信和 FreeRTOS 任务的可重定位目标文件。
+
 ## 在电脑上复现
 
 ```sh
@@ -38,4 +65,4 @@ gcc -std=c11 -Wall -Wextra -Werror -pedantic monitor.c test.c -o test_monitor
 arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -std=c11 -Wall -Wextra -Werror -Os -c monitor.c
 ```
 
-这是模块级工程。HAL 适配器尚未与整机固件联编，传感器断开和重连仍待实板验证。BMP280、OLED 与 UART 输出属于后续集成项。
+目前没有可直接烧录的完整镜像。还需补齐 Cube 外设配置、RS485 方向控制和屏幕回调，在实板测量 DMA 接收间隔与总线波形。持续 24 小时的实物测试仍待执行。见[记录模板](bench.md)。
